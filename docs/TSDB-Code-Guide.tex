@@ -1,0 +1,1063 @@
+\documentclass[10pt,a4paper,openany]{book}
+
+\usepackage[a4paper,top=22mm,bottom=24mm,left=22mm,right=22mm,headheight=14pt]{geometry}
+\usepackage{fontspec}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{lastpage}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\setmainfont{Avenir Next}
+\setsansfont{Avenir Next}
+\setmonofont[Scale=0.82]{Menlo}
+
+\definecolor{navy}{HTML}{15324A}
+\definecolor{teal}{HTML}{008C8C}
+\definecolor{orange}{HTML}{E9783D}
+\definecolor{cream}{HTML}{F5F1E8}
+\definecolor{ice}{HTML}{EAF4F4}
+\definecolor{ink}{HTML}{263238}
+\definecolor{muted}{HTML}{607D8B}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{danger}{HTML}{A33A3A}
+\definecolor{warning}{HTML}{9A6300}
+\definecolor{ok}{HTML}{287A4B}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=teal,
+  urlcolor=orange,
+  citecolor=teal,
+  pdftitle={TSDB Code Guide},
+  pdfauthor={Prepared for Alberto},
+  pdfsubject={A complete guided tour of the C++ time-series database}
+}
+
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{navy}}
+  {\filleft\Large\color{teal}\chaptername\ \thechapter}
+  {1ex}
+  {\titlerule\vspace{1.2ex}\Huge}
+  [\vspace{1ex}\titlerule]
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{0.65em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}TSDB Code Guide}
+\fancyhead[R]{\small\color{muted}\leftmark}
+\fancyfoot[C]{\small\color{muted}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlist[itemize]{leftmargin=1.5em,itemsep=0.3em,topsep=0.4em}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=0.35em,topsep=0.4em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\renewcommand{\arraystretch}{1.25}
+
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{teal}\bfseries,
+  commentstyle=\color{muted}\itshape,
+  stringstyle=\color{orange},
+  numberstyle=\tiny\color{muted},
+  numbers=left,
+  stepnumber=1,
+  numbersep=8pt,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{muted!30},
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  columns=fullflexible,
+  keepspaces=true,
+  upquote=true,
+  literate={µ}{{$\mu$}}1 {–}{{-}}1 {’}{{'}}1
+}
+\lstdefinestyle{shell}{
+  language=bash,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{navy!5},
+  frame=single,
+  rulecolor=\color{muted!30},
+  breaklines=true,
+  showstringspaces=false
+}
+\lstdefinestyle{fullsource}{
+  style=cpp,
+  basicstyle=\ttfamily\tiny,
+  numberstyle=\tiny\color{muted},
+  breaklines=true
+}
+
+\newcommand{\py}[1]{\texttt{\color{orange}#1}}
+\newcommand{\cpp}[1]{\texttt{\color{teal}#1}}
+\newcommand{\file}[1]{\texttt{\color{navy}#1}}
+\newcommand{\risk}[1]{\textcolor{danger}{\textbf{#1}}}
+\newcommand{\good}[1]{\textcolor{ok}{\textbf{#1}}}
+\newcommand{\term}[1]{\textbf{\color{navy}#1}}
+
+\newenvironment{callout}[1]
+{\begin{center}\begin{minipage}{0.92\textwidth}\color{ink}\hrule height 1.5pt\color{teal}\vspace{0.55em}\textbf{\color{navy}#1}\par\vspace{0.25em}\color{ink}}
+{\par\vspace{0.45em}\color{teal}\hrule height 0.6pt\end{minipage}\end{center}}
+
+\newenvironment{warningbox}[1]
+{\begin{center}\begin{minipage}{0.92\textwidth}\color{warning}\hrule height 1.5pt\vspace{0.55em}\textbf{#1}\par\vspace{0.25em}\color{ink}}
+{\par\vspace{0.45em}\color{warning}\hrule height 0.6pt\end{minipage}\end{center}}
+
+\newenvironment{dangerbox}[1]
+{\begin{center}\begin{minipage}{0.92\textwidth}\color{danger}\hrule height 1.5pt\vspace{0.55em}\textbf{#1}\par\vspace{0.25em}\color{ink}}
+{\par\vspace{0.45em}\color{danger}\hrule height 0.6pt\end{minipage}\end{center}}
+
+\begin{document}
+
+\frontmatter
+
+\begin{titlepage}
+\pagecolor{navy}
+\color{white}
+\vspace*{18mm}
+
+{\Huge\bfseries TSDB}\\[3mm]
+{\LARGE A complete code guide}\\[10mm]
+\textcolor{teal!40!white}{\rule{\textwidth}{1.5pt}}\\[12mm]
+
+{\Large From Python intuition to C++ storage internals}\\[8mm]
+{\large Architecture, binary format, algorithms, concurrency, CLI, tests, defects, and complete source listings}
+
+\vfill
+
+\resizebox{0.92\textwidth}{!}{\begin{tikzpicture}[node distance=12mm, every node/.style={font=\sffamily}]
+  \node[draw=teal!70, rounded corners, fill=teal!15, text=white, minimum width=34mm, minimum height=13mm] (cli) {CLI};
+  \node[draw=teal!70, rounded corners, fill=teal!15, text=white, minimum width=34mm, minimum height=13mm, right=of cli] (api) {TSDBCLI};
+  \node[draw=teal!70, rounded corners, fill=teal!15, text=white, minimum width=34mm, minimum height=13mm, right=of api] (storage) {Storage};
+  \node[draw=orange!80, rounded corners, fill=orange!18, text=white, minimum width=34mm, minimum height=13mm, right=of storage] (disk) {.tsdb file};
+  \draw[-{Stealth}, very thick, teal!50] (cli) -- (api);
+  \draw[-{Stealth}, very thick, teal!50] (api) -- (storage);
+  \draw[-{Stealth}, very thick, orange!70] (storage) -- (disk);
+\end{tikzpicture}}
+
+\vfill
+
+{\large Prepared for Alberto}\\[2mm]
+{\small Repository snapshot inspected 26 July 2026}\\[5mm]
+{\small This is a learning document, not a claim of authorship. The inspected Git history attributes the original implementation primarily to Jabir Nurul Haque.}
+\end{titlepage}
+\nopagecolor
+\color{ink}
+
+\chapter*{How to use this book}
+\addcontentsline{toc}{chapter}{How to use this book}
+
+You already know Python, algorithms, and data structures. That is an excellent starting point. This guide therefore explains C++ by translating each important idea into a Python-shaped mental model, then showing where that analogy stops working.
+
+Read Chapters 1--4 first. They give you the map. Chapters 5--9 trace the actual data paths. Chapters 10--12 explain the tests, current problems, and a sensible improvement plan. The appendices contain the complete production source and test source from the inspected snapshot, so you can keep this PDF beside your editor and follow every line.
+
+\begin{callout}{The one-sentence model}
+This program stores one monotonically increasing sequence of \emph{(timestamp, numeric value)} records in a binary file, buffers new records in memory, flushes them to disk every 5 ms, and uses a sparse in-memory index to narrow range searches.
+\end{callout}
+
+\begin{warningbox}{Snapshot status}
+The local checkout does not currently configure successfully: commit \texttt{dfa75e7} removed the \texttt{external/replxx} submodule entry from the tree, while \file{CMakeLists.txt} still calls \texttt{add\_subdirectory(external/replxx)}. GoogleTest is also absent on the inspected machine. These facts are documented rather than silently repaired because the requested task was explanation and publication, not a code rewrite.
+\end{warningbox}
+
+\chapter*{Authorship and redistribution}
+\addcontentsline{toc}{chapter}{Authorship and redistribution}
+
+The inspected Git history contains 133 commits by Jabir/jabirhaque and one local commit by Alberto. GitHub's contributor list is derived largely from commit authorship. Removing those commits solely to make the repository look single-authored would erase real provenance.
+
+The snapshot also contains no \file{LICENSE} file. A public repository without an explicit license does not automatically grant broad redistribution rights. Before publishing a new public copy, obtain Jabir's permission and preserve an honest acknowledgement. Reasonable publication options are:
+
+\begin{itemize}
+  \item preserve the full history and contributor attribution;
+  \item publish a fork or derivative with a clear credit line and whatever license the author approves;
+  \item publish only Alberto's genuinely original additions in a separate repository.
+\end{itemize}
+
+\tableofcontents
+
+\mainmatter
+
+\chapter{What this project is}
+
+\section{The problem it solves}
+
+A time-series database stores observations indexed by time. In this project an observation has exactly two user-visible fields:
+
+\[
+  \text{record} = (\text{timestamp}: \texttt{int64},\quad \text{value}: \texttt{double})
+\]
+
+A third field, a CRC checksum, is stored for integrity checking. Timestamps must arrive in strictly increasing order. That rule is the key design simplification: sorted timestamps make append-only writes cheap and enable binary search.
+
+This is not a general-purpose database server. There is no SQL, network protocol, schema catalog, transaction manager, authentication, or multi-column table. A ``database'' in the CLI is simply one file named \file{<name>.tsdb}, representing one numeric series.
+
+\section{The layers}
+
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+  box/.style={draw=navy!35, rounded corners, fill=ice, minimum width=120mm, minimum height=15mm, align=left, inner sep=4mm},
+  arrow/.style={-{Stealth}, very thick, teal}
+]
+  \node[box] (main) {\textbf{Presentation: \file{main.cpp}}\\REPL loop, tokenization, string-to-number conversion, command dispatch};
+  \node[box, below=6mm of main] (cli) {\textbf{Application service: \file{TSDBCLI.cpp}}\\database selection, validation, printing, aggregate calculations};
+  \node[box, below=6mm of cli] (store) {\textbf{Storage engine: \file{Storage.cpp}}\\binary I/O, buffering, CRC, sparse index, range lookup, recovery};
+  \node[box, below=6mm of store, fill=orange!10] (file) {\textbf{Persistence: \file{*.tsdb}}\\10-byte header + a sequence of 24-byte raw records on this ABI};
+  \draw[arrow] (main) -- (cli);
+  \draw[arrow] (cli) -- (store);
+  \draw[arrow] (store) -- (file);
+\end{tikzpicture}}
+\end{center}
+
+\section{Repository map}
+
+\begin{longtable}{>{\ttfamily}p{0.30\textwidth}p{0.63\textwidth}}
+\toprule
+\normalfont\textbf{Path} & \textbf{Responsibility}\\
+\midrule
+\endhead
+main.cpp & Interactive shell powered by \texttt{replxx}. Parses commands and calls \texttt{TSDBCLI}.\\
+src/Record.hpp & On-disk and in-memory record structure: timestamp, value, CRC.\\
+src/TSDBHeader.hpp & File header structure: magic bytes, version, reserved bytes, record size.\\
+src/IndexEntry.hpp & Sparse-index entry: timestamp and corresponding record number.\\
+src/Storage.hpp/.cpp & Core storage engine and concurrency implementation.\\
+src/TSDBCLI.hpp/.cpp & User-facing operations and aggregates.\\
+tests/TestStorage.cpp & GoogleTest coverage for storage, ranges, corruption, recovery, and threads.\\
+tests/TestTSDBCLI.cpp & GoogleTest coverage for selected CLI behavior.\\
+CMakeLists.txt & C++20 build definition, dependencies, two executables, and CTest registration.\\
+.gitmodules & Declares the external \texttt{replxx} repository, although the gitlink is absent at HEAD.\\
+.github/workflows/ci.yml & Tracked by HEAD but deleted in the working tree at inspection time.\\
+\bottomrule
+\end{longtable}
+
+\chapter{C++ for a Python programmer}
+
+\section{Compilation is a separate phase}
+
+Python normally reads source and executes it through an interpreter. C++ source is compiled:
+
+\[
+\texttt{.cpp source} \rightarrow \text{object code} \rightarrow \text{linked executable}
+\]
+
+Headers (\file{.hpp}) describe types and function signatures so multiple translation units agree. Source files (\file{.cpp}) contain definitions. The preprocessor literally inserts a header at each \texttt{\#include}; \texttt{\#pragma once} prevents repeated inclusion in one translation unit.
+
+The project asks CMake to use C++20:
+
+\begin{lstlisting}[style=cpp]
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+\end{lstlisting}
+
+CMake is a build-system generator, not the compiler. It creates build files that invoke Clang or GCC and then link Zlib, replxx, GoogleTest, and pthread support where required.
+
+\section{Types are explicit and storage matters}
+
+\begin{tabularx}{\textwidth}{>{\ttfamily}l>{\ttfamily}lX}
+\toprule
+\normalfont\textbf{C++} & \normalfont\textbf{Python analogy} & \textbf{Important difference}\\
+\midrule
+int64\_t & int & Exactly 64 signed bits; overflow is bounded rather than arbitrary precision.\\
+double & float & Usually the same IEEE-754 binary64 idea as CPython's float.\\
+std::string & str & Mutable byte-oriented string, not automatically Unicode semantics.\\
+std::vector<T> & list & Contiguous elements of one type; reallocation may invalidate references.\\
+std::optional<T> & T | None & Explicit container that either contains a \texttt{T} or is empty.\\
+std::unique\_ptr<T> & owned object reference & Enforces a single owner and destroys the object automatically.\\
+\bottomrule
+\end{tabularx}
+
+\section{Values, references, and const}
+
+\begin{lstlisting}[style=cpp]
+bool Storage::append(Record r);                    // r is copied
+uint32_t Storage::computeCRC(const Record& r) const;
+\end{lstlisting}
+
+The second signature has two uses of \texttt{const}:
+
+\begin{itemize}
+  \item \texttt{const Record\& r}: borrow the existing record without copying and promise not to change it.
+  \item trailing \texttt{const}: promise the method will not modify the observable state of its \texttt{Storage} object.
+\end{itemize}
+
+Python passes object references automatically. C++ forces the API designer to say whether an argument is copied, moved, or borrowed. This affects both performance and safety.
+
+\section{RAII: ownership tied to lifetime}
+
+RAII means ``resource acquisition is initialization.'' A C++ object's destructor runs automatically when its lifetime ends, including when an exception unwinds the stack. Here:
+
+\begin{itemize}
+  \item \texttt{std::unique\_ptr<Storage>} closes the selected database when reset or destroyed;
+  \item \texttt{std::ifstream} closes its file when it leaves scope;
+  \item \texttt{std::unique\_lock} and \texttt{std::shared\_lock} release mutexes automatically;
+  \item \texttt{Storage::~Storage()} joins the background thread and closes the POSIX file descriptor.
+\end{itemize}
+
+Python's \py{with} statement is the closest everyday analogy, but RAII is pervasive and automatic in idiomatic C++.
+
+\section{Exceptions and optionals answer different questions}
+
+\texttt{std::optional<Record>} represents an expected absence: a timestamp simply may not exist. An exception represents a failure such as a corrupt record or unreadable file.
+
+\begin{lstlisting}[style=cpp]
+std::optional<Record> record = storage.readFromTime(ts);
+if (record.has_value()) {
+    use(record.value());
+} else {
+    // ordinary "not found"
+}
+\end{lstlisting}
+
+This corresponds roughly to returning \py{None} for not found and raising an exception for corruption.
+
+\section{Templates and standard algorithms}
+
+\texttt{std::vector<Record>} is a template instantiation: one generic container specialized for \texttt{Record}. Calls such as \texttt{std::sort}, \texttt{std::min}, and \texttt{std::max} are library algorithms. The sparse-index search is coded manually, which makes the binary-search invariants visible.
+
+\section{Casts and raw bytes}
+
+The storage engine converts typed object addresses into byte pointers:
+
+\begin{lstlisting}[style=cpp]
+outFile.write(reinterpret_cast<const char*>(&header), sizeof(TSDBHeader));
+\end{lstlisting}
+
+\texttt{reinterpret\_cast} says: ``treat these memory bytes as another low-level representation.'' It is powerful and dangerous. It is why this format depends on the machine's byte order, padding, floating-point representation, and compiler ABI.
+
+\chapter{The build and dependency graph}
+
+\section{Targets}
+
+CMake defines:
+
+\begin{itemize}
+  \item \texttt{TSDB}: \file{main.cpp} + storage + CLI, linked with Zlib and replxx;
+  \item \texttt{TSDB\_tests}: two test files + storage + CLI, linked with Zlib, GoogleTest, and pthread.
+\end{itemize}
+
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+  node/.style={draw=navy!40, rounded corners, fill=ice, align=center, minimum width=27mm, minimum height=11mm},
+  dep/.style={-{Stealth}, thick, teal}
+]
+  \node[node] (prod) {TSDB};
+  \node[node, below=18mm of prod] (tests) {TSDB\_tests};
+  \node[node, right=18mm of prod] (main) {main.cpp};
+  \node[node, right=18mm of tests] (gtest) {GoogleTest};
+  \node[node, right=26mm of main] (cli) {TSDBCLI.cpp};
+  \node[node, below=18mm of cli] (storage) {Storage.cpp};
+  \node[node, right=20mm of cli] (repl) {replxx};
+  \node[node, right=20mm of storage] (zlib) {Zlib};
+  \draw[dep] (prod) -- (main);
+  \draw[dep] (prod) -- (cli);
+  \draw[dep] (prod) -- (storage);
+  \draw[dep] (prod) -- (repl);
+  \draw[dep] (tests) -- (gtest);
+  \draw[dep] (tests) -- (cli);
+  \draw[dep] (tests) -- (storage);
+  \draw[dep] (storage) -- (zlib);
+\end{tikzpicture}}
+\end{center}
+
+\section{Expected commands}
+
+\begin{lstlisting}[style=shell]
+git submodule update --init --recursive
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --verbose
+./build/TSDB
+\end{lstlisting}
+
+These commands are the intended workflow, but they cannot work at the inspected HEAD because there is no tracked gitlink for \file{external/replxx}. Restoring the submodule entry or replacing replxx is necessary before configuration.
+
+\section{Dependency purpose}
+
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Dependency} & \textbf{Purpose}\\
+\midrule
+replxx & Interactive prompt, editable command line, and persistent command history.\\
+Zlib & Supplies \texttt{crc32} for record integrity checks. It is not used for compression.\\
+GoogleTest & Test definitions and assertions. Only the test executable needs it.\\
+POSIX APIs & \texttt{open}, \texttt{write}, \texttt{fsync}, \texttt{ftruncate}, and \texttt{close}; these reduce Windows portability.\\
+\bottomrule
+\end{tabularx}
+
+\chapter{The on-disk database}
+
+\section{Physical layout}
+
+On the inspected Apple arm64 ABI, a file is:
+
+\begin{center}
+\begin{tikzpicture}[x=0.105mm,y=1mm]
+  \draw[fill=teal!20] (0,0) rectangle (100,15);
+  \draw[fill=orange!20] (100,0) rectangle (340,15);
+  \draw[fill=orange!13] (340,0) rectangle (580,15);
+  \draw[fill=orange!8] (580,0) rectangle (820,15);
+  \node at (50,7.5) {\textbf{Header}};
+  \node at (220,7.5) {\textbf{Record 0}};
+  \node at (460,7.5) {\textbf{Record 1}};
+  \node at (700,7.5) {\textbf{Record 2}};
+  \node[below] at (50,0) {10 bytes};
+  \node[below] at (220,0) {24 bytes};
+  \node[below] at (460,0) {24 bytes};
+  \node[below] at (700,0) {24 bytes};
+\end{tikzpicture}
+\end{center}
+
+The byte offset of record \(i\) is:
+
+\[
+  \operatorname{offset}(i) = \operatorname{sizeof}(\texttt{TSDBHeader})
+  + i \cdot \operatorname{sizeof}(\texttt{Record})
+  = 10 + 24i
+\]
+
+\section{Header fields}
+
+\begin{tabularx}{\textwidth}{lrrX}
+\toprule
+\textbf{Field} & \textbf{Logical bytes} & \textbf{Offset} & \textbf{Meaning}\\
+\midrule
+\texttt{magic[4]} & 4 & 0 & ASCII \texttt{TSDB}; rejects unrelated files.\\
+\texttt{version} & 1 & 4 & Must equal 1.\\
+\texttt{reserved[3]} & 3 & 5 & Zero today; space for future flags.\\
+\texttt{recordSize} & 2 & 8 & Must equal the current process's \texttt{sizeof(Record)}.\\
+\bottomrule
+\end{tabularx}
+
+The local size check reported \texttt{sizeof(TSDBHeader) == 10}.
+
+\section{Record fields and padding}
+
+\begin{tabularx}{\textwidth}{lrrX}
+\toprule
+\textbf{Field} & \textbf{Bytes} & \textbf{Typical offset} & \textbf{Meaning}\\
+\midrule
+\texttt{timestamp} & 8 & 0 & Signed 64-bit time key. Units are not defined by the format.\\
+\texttt{value} & 8 & 8 & IEEE-754 double on the inspected platform.\\
+\texttt{crc} & 4 & 16 & CRC32 over timestamp bytes followed by value bytes.\\
+\textit{tail padding} & 4 & 20 & Compiler-inserted alignment padding, also written to disk.\\
+\bottomrule
+\end{tabularx}
+
+The logical fields total 20 bytes, but \texttt{sizeof(Record)} is 24 because the structure is aligned to 8 bytes. The padding is not included in the CRC, but it is included in each raw disk write.
+
+\begin{dangerbox}{Portability warning}
+Raw structure serialization is ABI-dependent. A file may not be portable across big-endian and little-endian machines, different struct packing rules, or unusual floating-point representations. A robust format writes each integer in a defined byte order and encodes the double explicitly.
+\end{dangerbox}
+
+\section{What the CRC guarantees}
+
+\[
+\operatorname{crc} = \operatorname{CRC32}(
+  \operatorname{bytes}(\text{timestamp}) \,\Vert\,
+  \operatorname{bytes}(\text{value}))
+\]
+
+CRC32 is good at detecting accidental corruption. It is not cryptographic: an attacker can deliberately modify data and recompute the checksum. The program validates CRCs on record reads. Startup validates the last record indirectly through \texttt{getLastRecord}, but does not scan all historical records.
+
+\section{Partial-write recovery}
+
+At startup:
+
+\begin{enumerate}
+  \item compute \texttt{dataSize = fileSize - sizeof(header)};
+  \item compute \texttt{remainder = dataSize \% sizeof(Record)};
+  \item if the remainder is nonzero, truncate those trailing bytes;
+  \item infer \texttt{recordCount = dataSize / sizeof(Record)}.
+\end{enumerate}
+
+This repairs a torn \emph{tail} that is shorter than one record. It does not repair a complete 24-byte record with an invalid CRC, corruption in the middle, an invalid header, or logical timestamp disorder.
+
+\chapter{The write path}
+
+\section{From command text to memory}
+
+For \texttt{append 1700 47.5}:
+
+\begin{enumerate}
+  \item \file{main.cpp} splits whitespace into three strings.
+  \item \texttt{std::stoll} parses the timestamp; \texttt{std::stod} parses the value.
+  \item \texttt{TSDBCLI::append} checks that a database is selected.
+  \item \texttt{Storage::append} locks \texttt{bufferMutex}.
+  \item It rejects the record unless \(timestamp > lastTimestamp\).
+  \item It computes the CRC, pushes the record into \texttt{activeBuffer}, updates \texttt{lastTimestamp}, and returns.
+  \item The CLI prints ``accepted, pending persistence.'' This phrase is accurate: disk I/O has not necessarily happened.
+\end{enumerate}
+
+\section{The double-buffer pattern}
+
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+  box/.style={draw=navy!40, rounded corners, minimum width=35mm, minimum height=14mm, align=center},
+  arrow/.style={-{Stealth}, thick}
+]
+  \node[box, fill=ice] (producer) {append callers};
+  \node[box, fill=teal!12, right=18mm of producer] (active) {activeBuffer};
+  \node[box, fill=orange!12, right=18mm of active] (batch) {local batch};
+  \node[box, fill=orange!18, right=18mm of batch] (disk) {.tsdb file};
+  \draw[arrow, teal] (producer) -- node[above]{push} (active);
+  \draw[arrow, teal] (active) -- node[above]{swap every 5 ms} (batch);
+  \draw[arrow, orange] (batch) -- node[above]{write + fsync} (disk);
+\end{tikzpicture}}
+\end{center}
+
+The flush thread sleeps for 5 ms, briefly takes an exclusive \texttt{bufferMutex}, and swaps \texttt{activeBuffer} with a local vector. Swapping is nearly constant time because vector ownership is exchanged rather than every record copied. Appenders can resume while the older batch is written.
+
+\section{Persistence}
+
+\texttt{flushBufferToDisk} takes an exclusive \texttt{diskMutex}, performs one POSIX \texttt{write} for the whole contiguous vector, calls \texttt{fsync}, then updates the sparse index and record count.
+
+\begin{callout}{Why fsync matters}
+\texttt{write} usually transfers bytes into the operating system's page cache. \texttt{fsync} asks the OS to push the file's dirty state toward durable storage before returning. It improves durability but can be expensive, which is why batching helps.
+\end{callout}
+
+\section{Ordering invariant}
+
+The central invariant is:
+
+\[
+\forall i > 0:\quad record[i-1].timestamp < record[i].timestamp
+\]
+
+\texttt{bufferMutex} serializes append acceptance, so whichever caller obtains the lock first determines the next allowed timestamp. In the multithreaded test, many generated timestamps are rejected because thread scheduling does not guarantee numeric order. The test only checks that accepted disk records are increasing; it does not require all attempted records to survive.
+
+\chapter{The read path and sparse index}
+
+\section{The sparse index}
+
+With step \(K=1024\), the in-memory index stores approximately one entry per 1024 disk records:
+
+\[
+  index[j] = (record[jK].timestamp,\ jK)
+\]
+
+For one million records, this is about 977 entries. On the local ABI an \texttt{IndexEntry} is 16 bytes, so the vector's payload is around 15.3 KiB, excluding capacity overhead.
+
+The index is reconstructed from disk at startup. It is not saved in the file.
+
+\section{Range-query algorithm}
+
+For \texttt{readRange(start, end)}:
+
+\begin{enumerate}
+  \item reject an inverted range;
+  \item quickly reject ranges wholly outside known timestamps or an empty index;
+  \item clamp the endpoints to stored bounds;
+  \item binary-search the sparse index for the last entry whose timestamp is \(\le start\);
+  \item binary-search the corresponding disk block for the first record whose timestamp is \(\ge start\);
+  \item sequentially read, CRC-check, and collect records until timestamp \(> end\).
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[x=12mm,y=8mm]
+  \foreach \i/\c in {0/teal!30,1/cream,2/cream,3/teal!30,4/cream,5/cream,6/teal!30,7/cream,8/cream,9/teal!30} {
+    \draw[fill=\c] (\i,0) rectangle ++(0.9,1);
+    \node at (\i+0.45,0.5) {\small \i};
+  }
+  \node[below] at (0.45,0) {index};
+  \node[below] at (3.45,0) {index};
+  \node[below] at (6.45,0) {index};
+  \node[below] at (9.45,0) {index};
+  \draw[decorate,decoration={brace,mirror,amplitude=5pt},orange,thick] (3,-0.8) -- (5.9,-0.8)
+    node[midway,below=5pt,text=ink]{binary-search this disk block};
+\end{tikzpicture}
+\end{center}
+
+\section{Complexity}
+
+Let \(n\) be disk records, \(K\) the sparse step, and \(m\) returned records.
+
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+\textbf{Operation} & \textbf{Time} & \textbf{Notes}\\
+\midrule
+\texttt{append} & amortized \(O(1)\) in memory & CRC is over fixed-size fields; lock contention can dominate.\\
+flush batch of \(b\) & \(O(b)\) bytes + one fsync & Disk latency dominates.\\
+\texttt{readAll} & \(O(n)\) & Reads and validates every persisted record.\\
+\texttt{readRange} & \(O(\log(n/K) + \log K + m)\) & Includes random disk seeks, then sequential scan.\\
+build sparse index & \(O(n/K)\) reads & One timestamp read per sparse step.\\
+aggregate & usually \(O(m)\) & Several functions read the same range twice.\\
+index memory & \(O(n/K)\) & 16 bytes per entry on the local ABI.\\
+\bottomrule
+\end{tabularx}
+
+\section{Visibility semantics}
+
+Reads inspect only the persisted file. They do not merge \texttt{activeBuffer} or a batch currently awaiting \texttt{fsync}. Therefore an accepted append may be invisible to an immediate read for at least one flush interval and possibly longer under scheduling or disk delay.
+
+\chapter{The CLI and aggregates}
+
+\section{Command dispatch}
+
+\file{main.cpp} is a long \texttt{if / else if} chain. For each command it:
+
+\begin{enumerate}
+  \item validates token count;
+  \item converts strings to numbers inside \texttt{try/catch};
+  \item invokes a method on one persistent \texttt{TSDBCLI} instance;
+  \item prints errors directly to standard output.
+\end{enumerate}
+
+The \texttt{replxx} object provides the prompt and saves history to \file{history.txt}. Command names are case-sensitive. Splitting is whitespace-only, so quoted database names are not supported (and filename validation would reject punctuation anyway).
+
+\section{Database selection}
+
+\texttt{TSDBCLI} owns \texttt{std::unique\_ptr<Storage> storage}. A null pointer means no database is selected. \texttt{create} and \texttt{use} reset the old pointer before constructing another storage object, which runs the old object's destructor and joins its flush thread.
+
+Names must be non-empty and every character must satisfy \texttt{std::isalnum}. The CLI adds \file{.tsdb}. The name \texttt{performance} is reserved by \texttt{create}.
+
+\section{Aggregate definitions}
+
+All aggregates call \texttt{readRange}, so they operate on persisted records and allocate a vector of the whole selected range.
+
+\begin{longtable}{p{0.16\textwidth}p{0.34\textwidth}p{0.42\textwidth}}
+\toprule
+\textbf{Command} & \textbf{Implementation} & \textbf{Semantics / caveat}\\
+\midrule
+\endhead
+count & vector size & Number of persisted records in the inclusive timestamp range.\\
+first / last & \texttt{front} / \texttt{back} & Chronologically first/last, but empty input is unchecked.\\
+sum & loop over values & Accumulates in \texttt{double} but returns \texttt{float}, losing precision.\\
+min / max & index-tracking scan & Returns value and its timestamp; empty input is unchecked.\\
+avg & sum divided by count & Reads the range twice; empty range divides by zero.\\
+median & record at \((n-1)/2\) & This is the lower chronological middle, not the statistical median by value.\\
+percentile & record at \((n-1)p/100\) & Chronological position, not value percentile; no interpolation.\\
+variance & \(E[X^2]-E[X]^2\) & Population variance; two range reads; numerically unstable; empty input invalid.\\
+stddev & square root of variance & Population standard deviation; may receive a tiny negative from cancellation.\\
+\bottomrule
+\end{longtable}
+
+\section{Statistics compared with Python}
+
+A statistical median normally sorts \emph{values}. This implementation relies on timestamp order:
+
+\begin{lstlisting}[style=cpp]
+size_t index = (records.size()-1)/2;
+Record record = records[index];
+\end{lstlisting}
+
+The Python equivalent is closer to:
+
+\begin{lstlisting}[language=Python,basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},frame=single]
+record = records[(len(records) - 1) // 2]  # chronological midpoint
+\end{lstlisting}
+
+It is not \py{statistics.median(record.value for record in records)}.
+
+\chapter{Concurrency and lifecycle}
+
+\section{Synchronization objects}
+
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+\textbf{Object} & \textbf{Intended protection} & \textbf{Used by}\\
+\midrule
+\texttt{bufferMutex} & active write buffer and append ordering & append and buffer swap\\
+\texttt{diskMutex} & file reads/writes, sparse index, record count & readers, flush, getters\\
+\texttt{running} & background-loop stop signal & destructor and flush thread\\
+\bottomrule
+\end{tabularx}
+
+A \texttt{shared\_mutex} allows multiple shared readers or one exclusive writer. \texttt{readAll} and \texttt{readRange} take shared disk locks. The flush takes an exclusive disk lock.
+
+\section{Thread timeline}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[anchor=east] at (24,30) {caller};
+  \node[anchor=east] at (24,15) {flush thread};
+  \draw[->,navy] (28,30) -- (165,30);
+  \draw[->,navy] (28,15) -- (165,15);
+  \draw[teal,very thick] (40,27) -- (62,27) node[midway,above]{append + lock};
+  \draw[orange,very thick] (75,12) -- (92,12) node[midway,below]{swap};
+  \draw[orange,very thick] (92,12) -- (145,12) node[midway,below]{write + fsync};
+  \draw[dashed,muted] (75,8) -- (75,35);
+  \node[above] at (75,35) {5 ms wake};
+\end{tikzpicture}
+\end{center}
+
+\section{Important race in the current code}
+
+\texttt{append} writes \texttt{lastTimestamp} while holding \texttt{bufferMutex}. \texttt{readRange} and \texttt{getLastTimestamp} read it while holding \texttt{diskMutex}. Two different mutexes do not synchronize the variable, so concurrent access is a C++ data race and therefore undefined behavior.
+
+A fix must give \texttt{lastTimestamp} one synchronization policy: use the same mutex for every access, make it a suitable atomic, or redesign the state transition so persisted and accepted timestamps are separate explicit values.
+
+\section{Background exceptions}
+
+\texttt{flushBufferToDisk} throws if \texttt{write} is short or \texttt{fsync} fails. Because this runs directly on a \texttt{std::thread} with no catch boundary, the exception escapes the thread entry function and invokes \texttt{std::terminate}, ending the process. Production code needs a retry/error-state strategy and a way to report the failure to callers.
+
+\section{Durability edge cases}
+
+\begin{itemize}
+  \item A single POSIX \texttt{write} can legally be short; the implementation treats this as fatal rather than looping over the remainder.
+  \item ``Atomic write'' is too strong a description for an arbitrary batch written to a regular file.
+  \item Acknowledgement occurs before persistence, so a crash can lose recently accepted records.
+  \item The destructor usually gets a sleeping thread to finish its current loop body, but its shutdown contract is implicit; a direct final-flush routine would be clearer and testable.
+  \item Multiple \texttt{Storage} objects or processes opening the same file are not coordinated by process-wide file locking.
+\end{itemize}
+
+\chapter{Function-by-function tour}
+
+\section{Data structures}
+
+\texttt{Record} is the row and serialized unit. \texttt{TSDBHeader} identifies the file. \texttt{IndexEntry} is never written to disk; it accelerates reads in one process.
+
+\section{Storage public API}
+
+\begin{longtable}{p{0.28\textwidth}p{0.64\textwidth}}
+\toprule
+\textbf{Function} & \textbf{What it does}\\
+\midrule
+\endhead
+\texttt{Storage(filename, step)} & Initializes state, starts the flush thread, opens or creates the file, validates/recover it, opens a POSIX append descriptor, discovers the last timestamp, and builds the sparse index. Starting the thread before full initialization is awkward even though it sleeps before useful work.\\
+\texttt{\textasciitilde Storage()} & Signals shutdown, joins the background thread, and closes the descriptor.\\
+\texttt{append(Record)} & Enforces strict timestamp monotonicity, computes CRC, buffers the record, and acknowledges acceptance.\\
+\texttt{readAll()} & Reads every persisted record in one block and verifies each CRC.\\
+\texttt{readRange(start,end)} & Uses sparse-index and disk binary searches, then sequentially scans an inclusive time range.\\
+\texttt{readFromTime(ts)} & Calls \texttt{readRange(ts,ts)} and converts an empty/nonempty vector to an optional.\\
+\texttt{getLastRecord()} & Seeks one record backward from file end and CRC-checks it.\\
+\texttt{getRecord(index)} & Seeks directly to an ordinal record and validates it.\\
+\texttt{getLastTimestamp()} & Returns cached accepted timestamp; current locking conflicts with append's lock.\\
+\texttt{getHeader()} & Returns the validated/created header by value.\\
+\texttt{getRecordCount()} & Returns persisted record count under disk lock.\\
+\texttt{getSparseIndexStep()} & Returns immutable index stride.\\
+\texttt{getSparseIndex()} & Returns a copy of the in-memory index under disk lock.\\
+\texttt{validateAndReadHeader()} & Checks minimum size, magic, version, and record-size compatibility.\\
+\bottomrule
+\end{longtable}
+
+\section{Storage private helpers}
+
+\begin{longtable}{p{0.34\textwidth}p{0.58\textwidth}}
+\toprule
+\textbf{Function} & \textbf{What it does}\\
+\midrule
+\endhead
+\texttt{recoverPartialWriteAnd}\newline\texttt{ReturnRecordCount} & Calculates complete-record count and truncates an incomplete tail with \texttt{ftruncate}.\\
+\texttt{computeCRC} & Runs Zlib CRC32 over timestamp and value bytes, excluding the CRC and padding.\\
+\texttt{buildSparseIndex} & Reads a timestamp every \(K\) records and appends its ordinal position.\\
+\texttt{flushLoop} & Sleeps, swaps active records into a local batch, and flushes nonempty batches.\\
+\texttt{flushBufferToDisk} & Exclusively locks disk state, writes and fsyncs the batch, then updates index/count.\\
+\bottomrule
+\end{longtable}
+
+\section{TSDBCLI methods}
+
+\texttt{create}, \texttt{use}, and \texttt{validateFileName} manage file selection. \texttt{append}, \texttt{readall}, \texttt{readfrom}, and \texttt{readrange} are thin presentation wrappers. Aggregate methods fetch vectors and print results.
+
+The shared helpers are \texttt{calculateSum} and \texttt{calculateVariance}. \texttt{validateRange} forbids negative starts and inverted endpoints, but does not explicitly forbid a negative end when start is already nonnegative (that case is caught as inverted).
+
+\texttt{performance} is an embedded microbenchmark:
+
+\begin{itemize}
+  \item it measures 10,000 in-memory append calls;
+  \item deletes/recreates the file;
+  \item attempts one million appends;
+  \item waits 10 ms;
+  \item measures 10,000 exact timestamp lookups;
+  \item deletes the benchmark file.
+\end{itemize}
+
+The benchmark does not verify that all one million records have been flushed before reads. A single 10 ms sleep is not a durability barrier, and the result mixes cache, filesystem, RNG, and lock behavior.
+
+\section{main functions}
+
+\texttt{split} tokenizes on whitespace. \texttt{printHelp} emits the manual. \texttt{main} owns the prompt loop and dispatch chain. It catches every exception during numeric conversion with \texttt{catch (...)}; this also hides unrelated exceptions raised by deeper code in the same block.
+
+\chapter{Testing strategy}
+
+\section{What Storage tests cover}
+
+The 33 storage tests cover:
+
+\begin{itemize}
+  \item single and multiple append, monotonic rejection, and restart persistence;
+  \item header creation and invalid header variants;
+  \item last-record and ordinal-record access;
+  \item sparse index construction;
+  \item inclusive, exclusive, empty, and out-of-range range queries;
+  \item CRC corruption detection;
+  \item truncation of a partial trailing record;
+  \item a multithreaded append workload;
+  \item exact timestamp lookup.
+\end{itemize}
+
+\section{What CLI tests cover}
+
+The 10 CLI tests target reserved/invalid names, database creation/selection, count, sum, average, percentile, variance, and standard deviation.
+
+\section{Test design problems}
+
+\begin{itemize}
+  \item Tests repeatedly use the same \file{testdb.tsdb} and sleeps, making isolation and timing fragile.
+  \item \texttt{validCreateCommand} creates \texttt{test.tsdb} but asserts that \texttt{testdb.tsdb} exists; it can pass because an earlier storage test left that file behind.
+  \item Several CLI tests depend on execution order and a database created by a prior test.
+  \item Sleep-based synchronization does not prove persistence. A public \texttt{flush()} or injected synchronous mode would make tests deterministic.
+  \item The multithreaded test does not assert how many appends succeeded.
+  \item There are no tests for empty aggregate ranges, concurrent read/write races, short writes, fsync failure, multiple processes, portability, NaN values, or shutdown immediately after append.
+  \item Test-created files are not consistently cleaned with RAII temporary directories.
+\end{itemize}
+
+\chapter{Known defects and limitations}
+
+\section{Priority findings}
+
+\begin{longtable}{p{0.09\textwidth}p{0.27\textwidth}p{0.54\textwidth}}
+\toprule
+\textbf{Priority} & \textbf{Issue} & \textbf{Why it matters / direction}\\
+\midrule
+\endhead
+\risk{P0} & Build cannot configure at current HEAD & CMake requires missing \texttt{external/replxx}. Restore the gitlink/submodule or replace the dependency.\\
+\risk{P0} & Data race on \texttt{lastTimestamp} & It is protected by different mutexes on reads and writes; unify synchronization.\\
+\risk{P0} & Flush exception terminates process & Catch in the worker, retry short writes, preserve an error state, and surface failure.\\
+\risk{P1} & Empty aggregates use invalid indexing/division & \texttt{first}, \texttt{last}, \texttt{min}, \texttt{max}, \texttt{median}, percentile, average, and variance need empty handling.\\
+\risk{P1} & Raw ABI serialization & Define canonical endianness and field encoding; avoid writing padding.\\
+\risk{P1} & Durability contract is implicit & Add explicit flush/close semantics and clearly define accepted vs durable.\\
+\risk{P1} & Median/percentile semantics are misleading & Either rename to chronological quantiles or sort/select by value and document interpolation.\\
+\risk{P2} & Float precision loss & Return and accumulate aggregates as double; consider stable online algorithms.\\
+\risk{P2} & CLI help and parser disagree & Help says percentile \texttt{p start end}; parser expects \texttt{start end p}; parsed float is truncated to \texttt{size\_t}.\\
+\risk{P2} & Negative read continues & \texttt{readfrom} prints an error but lacks \texttt{return}.\\
+\risk{P2} & Repository hygiene & IDE files are tracked despite ignore rules; CI is locally deleted; no license exists.\\
+\bottomrule
+\end{longtable}
+
+\section{Claims to interpret carefully}
+
+The README claims compact 24-byte records, atomic writes, 5 ms fsync flushes, sparse \(O(\log n)\) reads, and multithreaded support. A precise interpretation is:
+
+\begin{itemize}
+  \item 24 bytes is true on the inspected ABI, not guaranteed everywhere;
+  \item batching plus fsync exists, but acceptance precedes fsync and writes are not generally atomic;
+  \item point/range location uses logarithmic searches, but returning \(m\) records necessarily costs \(O(m)\);
+  \item append calls are serialized safely around the buffer, but the cached timestamp has a separate data race;
+  \item benchmark numbers are machine- and methodology-dependent and should be reproducible with a dedicated benchmark harness.
+\end{itemize}
+
+\chapter{A guided execution}
+
+\section{Create and append}
+
+Suppose the CLI receives:
+
+\begin{lstlisting}[style=shell]
+create sensors
+append 1000 20.5
+append 1100 21.25
+append 1050 99
+\end{lstlisting}
+
+\texttt{create} constructs \texttt{Storage("sensors.tsdb")}. A new header is written. The first two appends are accepted. The third is rejected because \(1050 \le 1100\), even if the earlier records are not on disk yet: monotonicity is checked against accepted state.
+
+After a flush, the file is conceptually:
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},frame=single]
+offset 0:   "TSDB", version=1, reserved=0, recordSize=24
+offset 10:  timestamp=1000, value=20.5,  crc=...
+offset 34:  timestamp=1100, value=21.25, crc=...
+\end{lstlisting}
+
+With the default step 1024, the sparse index is \texttt{[(1000, 0)]}.
+
+\section{Range lookup}
+
+\texttt{readrange 1020 1200} chooses sparse entry 0, binary-searches records 0--1 for the first timestamp at least 1020, lands on record 1, validates its CRC, returns 1100, then reaches end of file.
+
+\section{Restart}
+
+On restart the constructor validates the header, checks record alignment, opens the append descriptor, reads the final record to recover \texttt{lastTimestamp=1100}, and rebuilds the one-entry sparse index. The in-memory active buffer is naturally empty.
+
+\chapter{How to improve the project safely}
+
+\section{Recommended sequence}
+
+\begin{enumerate}
+  \item \textbf{Restore a reproducible build.} Fix the replxx dependency, lower or justify the CMake minimum, and declare platform dependencies.
+  \item \textbf{Make tests isolated and deterministic.} Use a unique temporary directory per test and an explicit \texttt{flush()} method.
+  \item \textbf{Fix correctness before performance.} Unify timestamp synchronization, handle empty aggregates, catch worker failures, and retry short writes.
+  \item \textbf{Define the format.} Write a versioned specification with fixed widths, endianness, and no struct padding.
+  \item \textbf{Clarify semantics.} Define timestamp units, durability guarantees, percentile meaning, and behavior for NaN/infinity.
+  \item \textbf{Measure honestly.} Move benchmarks out of the CLI, add warmup and repeated trials, report throughput and latency distributions, and validate dataset size.
+  \item \textbf{Then optimize.} Consider page-aligned batches, a persisted index, chunk metadata, vectorized aggregates, or memory mapping only after profiling.
+\end{enumerate}
+
+\section{A cleaner API shape}
+
+\begin{lstlisting}[style=cpp]
+class Storage {
+public:
+    AppendResult append(int64_t timestamp, double value);
+    void flush();                 // explicit durability barrier
+    std::vector<Record> readRange(int64_t start, int64_t end) const;
+    std::optional<std::string> backgroundError() const;
+};
+\end{lstlisting}
+
+\texttt{AppendResult} could distinguish rejected timestamp, accepted-but-buffered, and durable. The thread should never silently kill the process.
+
+\section{Suggested learning exercises}
+
+\begin{enumerate}
+  \item Write the Python equivalent of the sparse-index search and test boundary cases.
+  \item Add a deterministic \texttt{flush()} without changing CLI behavior.
+  \item Replace manual sparse-index binary search with \texttt{std::upper\_bound}; state the iterator invariant.
+  \item Add empty-range tests first, then fix every aggregate.
+  \item Implement Welford's algorithm for numerically stable variance.
+  \item Define a version-2 record encoding with explicit little-endian integers and no padding.
+  \item Run ThreadSanitizer and explain every report before editing.
+\end{enumerate}
+
+\chapter{C++ glossary for this repository}
+
+\begin{longtable}{p{0.25\textwidth}p{0.67\textwidth}}
+\toprule
+\textbf{Term / syntax} & \textbf{Meaning here}\\
+\midrule
+\endhead
+\texttt{::} & Scope operator: \texttt{Storage::append} is method \texttt{append} belonging to \texttt{Storage}.\\
+\texttt{\&} & Reference: borrow an existing object rather than copy it.\\
+\texttt{const} & Promise not to mutate through this name/method, subject to \texttt{mutable} members.\\
+\texttt{explicit} & Prevents an unintended implicit conversion into the class type.\\
+\texttt{static} & Function belongs to the class rather than an instance; used for header validation.\\
+\texttt{mutable} & Allows locking mutex members inside logically const read methods.\\
+\texttt{std::atomic<bool>} & Boolean with synchronized cross-thread reads/writes.\\
+\texttt{std::thread} & Native execution thread owned by an object that must be joined or detached.\\
+\texttt{std::shared\_mutex} & Reader-writer lock.\\
+\texttt{std::unique\_lock} & RAII exclusive lock.\\
+\texttt{std::shared\_lock} & RAII shared/read lock.\\
+\texttt{std::streampos/off} & File position and offset types used by iostreams.\\
+\texttt{size\_t} & Unsigned type for object sizes and container indices. Beware underflow.\\
+\texttt{ssize\_t} & Signed POSIX size/result type; negative values can signal errors.\\
+\texttt{reinterpret\_cast} & Low-level reinterpretation of memory representation.\\
+\texttt{std::numeric\_limits} & Type-specific minimum/maximum values.\\
+\texttt{std::move / swap} & Transfer or exchange owned resources without copying each element.\\
+\texttt{front/back} & First/last vector element; calling on an empty vector is invalid.\\
+\texttt{has\_value} & Tests whether an optional contains a value.\\
+\texttt{O\_APPEND} & POSIX mode causing each write to use the file's then-current end.\\
+\texttt{fsync} & Requests persistence of dirty file data/metadata to storage.\\
+\texttt{ftruncate} & Changes a file to an exact byte length.\\
+\bottomrule
+\end{longtable}
+
+\chapter{Publication checklist}
+
+Before putting this snapshot in a new GitHub repository:
+
+\begin{enumerate}
+  \item obtain permission from the original author because no license is present;
+  \item choose an approved license together;
+  \item preserve commit history or add conspicuous attribution if publishing a permitted derivative snapshot;
+  \item do not label the complete code as Alberto's sole contribution;
+  \item restore the replxx dependency and decide whether the local CI deletion is intentional;
+  \item remove tracked IDE metadata in a normal new commit if desired;
+  \item add build, test, file-format, durability, and platform documentation;
+  \item run tests on a clean checkout before advertising the project as buildable.
+\end{enumerate}
+
+\begin{callout}{What GitHub contributor attribution means}
+Changing the remote repository does not change commit authors. A new repository that preserves history will still show the people who authored those commits. That is correct provenance, not a GitHub configuration problem.
+\end{callout}
+
+\appendix
+
+\chapter{Complete production source}
+
+The listings below reproduce every production C++ and build file in the inspected working tree. They are intentionally unedited; line numbers correspond to the files.
+
+\section{\file{src/Record.hpp}}
+\lstinputlisting[style=fullsource]{src/Record.hpp}
+
+\section{\file{src/IndexEntry.hpp}}
+\lstinputlisting[style=fullsource]{src/IndexEntry.hpp}
+
+\section{\file{src/TSDBHeader.hpp}}
+\lstinputlisting[style=fullsource]{src/TSDBHeader.hpp}
+
+\section{\file{src/Storage.hpp}}
+\lstinputlisting[style=fullsource]{src/Storage.hpp}
+
+\section{\file{src/Storage.cpp}}
+\lstinputlisting[style=fullsource]{src/Storage.cpp}
+
+\section{\file{src/TSDBCLI.hpp}}
+\lstinputlisting[style=fullsource]{src/TSDBCLI.hpp}
+
+\section{\file{src/TSDBCLI.cpp}}
+\lstinputlisting[style=fullsource]{src/TSDBCLI.cpp}
+
+\section{\file{main.cpp}}
+\lstinputlisting[style=fullsource]{main.cpp}
+
+\section{\file{CMakeLists.txt}}
+\lstinputlisting[style=fullsource,language={[Sharp]C}]{CMakeLists.txt}
+
+\chapter{Complete test source}
+
+\section{\file{tests/TestStorage.cpp}}
+\lstinputlisting[style=fullsource]{tests/TestStorage.cpp}
+
+\section{\file{tests/TestTSDBCLI.cpp}}
+\lstinputlisting[style=fullsource]{tests/TestTSDBCLI.cpp}
+
+\chapter{Build notes and repository metadata}
+
+\section{\file{README.md}}
+\lstinputlisting[style=fullsource,language={}]{README.md}
+
+\section{\file{commands}}
+\lstinputlisting[style=fullsource,language={}]{commands}
+
+\section{\file{.gitmodules}}
+\lstinputlisting[style=fullsource,language={}]{.gitmodules}
+
+\section{Inspection record}
+
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Item} & \textbf{Observed value}\\
+\midrule
+Working branch & \texttt{main}, one commit ahead of \texttt{origin/main}\\
+Original remote & \texttt{git@github.com:jabirhaque/TSDB.git}\\
+Local HEAD & \texttt{dfa75e7fc3bd587abf3397e6699c78962456dd0c}\\
+HEAD author & Alberto \texttt{<rescignoalbe@gmail.com>}\\
+HEAD change & Deletes the tracked \texttt{external/replxx} submodule gitlink\\
+Uncommitted change & Deletes \texttt{.github/workflows/ci.yml}\\
+Historical authors & 133 commits attributed to Jabir/jabirhaque, 1 to Alberto\\
+Local configure result & Failed: missing \texttt{external/replxx}; GoogleTest not found\\
+Local ABI size check & header 10 bytes; record 24 bytes; index entry 16 bytes\\
+License & No \file{LICENSE} file in the snapshot\\
+\bottomrule
+\end{tabularx}
+
+\backmatter
+
+\chapter*{Final mental model}
+\addcontentsline{toc}{chapter}{Final mental model}
+
+The project is a compact teaching storage engine built around one powerful invariant: timestamps only increase. \texttt{Storage} turns that invariant into append-only buffered writes and two-level binary search. \texttt{TSDBCLI} converts stored records into human-facing commands and statistics. \file{main.cpp} is only the interactive adapter.
+
+The most important C++ ideas to carry forward are ownership through RAII, explicit value/reference semantics, raw-memory layout, and the rule that shared mutable state must have one consistent synchronization story. The most important database ideas are the distinction between accepted and durable data, the distinction between integrity detection and recovery, and the trade-off a sparse index makes between memory and disk search.
+
+You should now be able to start at any command, trace it through every function, calculate the exact disk offset it touches, explain the locks it holds, state its time complexity, and identify where the current correctness limits lie.
+
+\end{document}
